@@ -99,3 +99,7 @@ ops-agent/
 
 # Talk- und Live-Deck-Repo team-work (performance-dudes/team-work, eigenes Git-Repo)
 team-work/
+
+# Projekt-Repo ai-native-suite (performance-dudes/ai-native-suite, eigenes Git-Repo;
+# trägt die Repos seines Teams als Unterordner)
+ai-native-suite/

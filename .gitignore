@@ -107,3 +107,8 @@ ai-native-suite/
 # Projekt-Repo ai-native-security (performance-dudes/ai-native-security, eigenes Git-Repo;
 # trägt die zugeordneten Repos closedssh und sealery als Unterordner)
 ai-native-security/
+
+# Die dem Projekt ai-native-security zugeordneten Repos (eigene Git-Repos), falls sie
+# neben statt unter ai-native-security/ liegen
+closedssh/
+sealery/

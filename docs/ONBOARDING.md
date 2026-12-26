@@ -130,7 +130,14 @@ Then enable per project, in that project's **own**
 { "enabledPlugins": { "cockpit@ai-plugins-internal": true } }
 ```
 
-`/reload-plugins` activates. Plugins with their own MCP server (e.g. `cockpit`)
+`/reload-plugins` activates. If `claude plugin list` still shows nothing in that project
+(seen on a fresh Windows install), install it explicitly from the project folder:
+
+```bash
+claude plugin install cockpit@ai-plugins-internal --scope project
+```
+
+Plugins with their own MCP server (e.g. `cockpit`)
 bring their `.mcp.json` along — no manual wiring needed.
 
 **External dependency: `context-mode`.** The plugin `context-aware@ai-plugins`
@@ -206,8 +213,21 @@ checklist:
 3. **Install the `cockpit` binary:**
    ```bash
    curl -fsSL https://cockpit.performance-dudes.com/install | sh
-   # Windows: curl -fsSL https://cockpit.performance-dudes.com/install.ps1 | powershell -c -
    ```
+   On **Windows**, in PowerShell:
+   ```powershell
+   irm https://cockpit.performance-dudes.com/install.ps1 | iex
+   ```
+   The Windows installer does **not** put its folder on the `PATH`; it only prints a hint.
+   Without it the plugin does not find `cockpit` and the node never starts (only the hook
+   log says so). Add the folder the installer printed to your user `PATH`: Start menu →
+   "Edit environment variables for your account" → `Path` → New. Then open a new
+   terminal and check with `cockpit version`. Alternatively set `COCKPIT_BIN` to the full
+   path of `cockpit.exe`.
+
+   No GitHub access to the private `cockpit` repo is needed for this, nor for
+   `cockpit update` from v0.21.0 on: both load the binary from the hub.
+
    If it is missing, the hook reports that quietly and starts nothing. The local
    **`cockpit node`** — the daemon, not Node.js — does **not** need to be started by
    hand: a hook checks it at SessionStart, UserPromptSubmit and before cockpit tool

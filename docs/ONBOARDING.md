@@ -1,6 +1,6 @@
 # Onboarding — Performance Dudes Workspace
 
-> **Read this file only when the gate in [`../CLAUDE.md`](../CLAUDE.md) says so.**
+> **Read this file only when the gate in [`../AGENTS.md`](../AGENTS.md) says so.**
 > In a configured workspace it is dead weight — it costs ~3,500 tokens of context
 > and describes steps that are long done.
 
@@ -12,7 +12,7 @@ repos they can actually see on GitHub.
 
 ## Principles for this flow
 
-The standing rules from [`../CLAUDE.md`](../CLAUDE.md#how-to-work) apply — one
+The standing rules from [`../AGENTS.md`](../AGENTS.md#how-to-work) apply — one
 command at a time, never a secret in plain text, idempotent, access rather than
 roles, install nothing without asking. Not duplicated here.
 
@@ -29,14 +29,16 @@ These steps **in order**, one command per step, idempotent, reporting after each
    → [The PD repos](#the-pd-repos)
 3. **Prerequisites** — run the tool checks, install what is missing (ask first).
    → [Prerequisites check](#prerequisites-check)
-4. **Pre-commit secret gate** — `lefthook install` (+ gitleaks).
+4. **Instruction files setting** — once per person, so that `AGENTS.md` always loads.
+   → [Instruction files setting](#instruction-files-setting)
+5. **Pre-commit secret gate** — `lefthook install` (+ gitleaks).
    → [Pre-commit secret prevention](#pre-commit-secret-prevention)
-5. **Plugins** — register reachable marketplaces at user scope, enable per project.
+6. **Plugins** — register reachable marketplaces at user scope, enable per project.
    → [Plugins setup](#plugins-setup)
-6. **Clone the sub-repos** — each following its own `## Setup default`.
+7. **Clone the sub-repos** — each following its own `## Setup default`.
    → [Clone the sub-repos](#clone-the-sub-repos)
-7. **cockpit — set up AND test** → [cockpit channel](#cockpit-channel)
-8. **Handover** — show what is there, explain the structure, invite questions.
+8. **cockpit — set up AND test** → [cockpit channel](#cockpit-channel)
+9. **Handover** — show what is there, explain the structure, invite questions.
    → [Final handover](#final-handover)
 
 Stop at any step that needs a secret, an installation, or a decision the user owns.
@@ -54,7 +56,7 @@ Setup is driven entirely by **which repos the person can see in the org**:
    The org base permission is `none`; whatever shows up here is exactly what may be
    cloned. To check a single repo: `gh repo view performance-dudes/<repo>`.
 3. What someone can do follows from what is visible — no roles, no classification.
-   Clone what is there and read each repo's own `CLAUDE.md`.
+   Clone what is there and read each repo's own `AGENTS.md` (or `CLAUDE.md`).
 
 Greet them by name and with what you found ("you can see these repos — let's set
 them up").
@@ -62,7 +64,7 @@ them up").
 ## The PD repos
 
 Which repos exist, which are public, and the fact that every sub-repo declares its
-own layout is documented in [`../CLAUDE.md`](../CLAUDE.md#the-pd-repos) — that is
+own layout is documented in [`../AGENTS.md`](../AGENTS.md#the-pd-repos) — that is
 where it is maintained, not duplicated here.
 
 For onboarding, only this matters: **clone exactly what `gh repo list` returned**.
@@ -70,9 +72,15 @@ Every person sees a different set; there is no fixed clone list. Do not guess wh
 private repos exist. (Plugins such as `cockpit@ai-plugins-internal` arrive through
 marketplaces, not as clones.)
 
+**New instruction files are named `AGENTS.md`.** Never keep an `AGENTS.md` and a
+`CLAUDE.md` in the same folder: they drift apart, and without the
+[instruction files setting](#instruction-files-setting) Claude Code reads only the
+`CLAUDE.md`.
+
 ## Prerequisites check
 
 ```bash
+claude --version        # needs >= 2.1.285
 command -v git && git --version
 command -v gh && gh --version
 command -v uv && uv --version
@@ -84,6 +92,9 @@ gh auth status
 
 If something is missing:
 
+- Claude Code below **2.1.285**: `claude update` — the
+  [instruction files setting](#instruction-files-setting) below is written for that
+  version or later, and very old versions ignore `AGENTS.md` silently.
 - `git`: `brew install git`
 - `gh`: `brew install gh`, then `gh auth login`
 - `uv`: `brew install uv` (or `curl -LsSf https://astral.sh/uv/install.sh | sh`)
@@ -92,6 +103,37 @@ If something is missing:
 
 For **cockpit**, add: the `cockpit` binary (set up in the cockpit step) and
 **Node.js** — the plugin runs its hooks as `.mjs`.
+
+## Instruction files setting
+
+Claude Code loads instruction files by these rules
+([docs, section AGENTS.md](https://code.claude.com/docs/en/memory.md)):
+
+| Situation (default setting) | What Claude reads |
+|---|---|
+| No `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or above it | the `AGENTS.md` files |
+| At least one of those three exists there | the `CLAUDE.md` files only; `AGENTS.md` is skipped without any error message |
+
+`~/.claude/CLAUDE.md` does not count. Because a private `CLAUDE.local.md` or a parent
+folder's `CLAUDE.md` is enough to drop the repo rules, every person adds this once to
+`~/.claude/settings.json`:
+
+```json
+{
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": { "instructionFiles": "claude-md-and-agents-md" }
+    }
+  }
+}
+```
+
+- Merge it into the existing file, keep all other keys, and ask before editing. If it
+  is already there, skip this step.
+- It only works in user settings (or `--settings` / managed settings). In project or
+  local settings it is ignored.
+- Needs Claude Code **2.1.285** or later.
+- Check with `/memory`: the `AGENTS.md` paths must be listed.
 
 ## Pre-commit secret prevention
 
@@ -104,12 +146,12 @@ brew install lefthook gitleaks && lefthook install
 
 Rules and the bypass path are documented in the comments of `lefthook.yml`. Real
 secrets belong in `~/.config/pd/` (gitignored). Sub-repos have their own gates, see
-their `CLAUDE.md`.
+their `AGENTS.md`.
 
 ## Plugins setup
 
 The model (marketplace at user scope, plugin per project) is described in
-[`../CLAUDE.md`](../CLAUDE.md#plugins). Here are the one-time setup commands.
+[`../AGENTS.md`](../AGENTS.md#plugins). Here are the one-time setup commands.
 
 **Once per machine — register the marketplaces at user scope:**
 
@@ -159,15 +201,15 @@ Then activate per project, e.g. in the workspace root:
 
 ## Clone the sub-repos
 
-For every repo the person has access to: read the repo's own `CLAUDE.md`, apply the
+For every repo the person has access to: read the repo's own `AGENTS.md`, apply the
 `## Setup default` declared there, and **ask once** whether that is wanted. The
-convention behind it is in [`../CLAUDE.md`](../CLAUDE.md#the-pd-repos).
+convention behind it is in [`../AGENTS.md`](../AGENTS.md#the-pd-repos).
 
-> **Right after cloning, run `cat <repo>/CLAUDE.md` once** — and tell the person
-> what it says. That file does **not** load automatically while the session runs in
+> **Right after cloning, run `cat <repo>/AGENTS.md <repo>/CLAUDE.md 2>/dev/null`
+> once** — and tell the person what it says. That file does **not** load automatically while the session runs in
 > the workspace root (it sits one level below); skipping it means working against
 > repo rules you have never seen. Why that is and what follows from it:
-> [Never change sub-repos from here](../CLAUDE.md#never-change-sub-repos-from-here).
+> [Never change sub-repos from here](../AGENTS.md#never-change-sub-repos-from-here).
 
 **Classic clone:**
 
@@ -194,7 +236,7 @@ If `git clone` fails on a private repo, the person has no access — report that
 clearly and move on.
 
 The `## Setup default` convention itself (classic vs. worktree, who declares it,
-whose preference wins) is documented in [`../CLAUDE.md`](../CLAUDE.md#the-pd-repos) —
+whose preference wins) is documented in [`../AGENTS.md`](../AGENTS.md#the-pd-repos) —
 it applies permanently, not just during setup.
 
 ## cockpit channel
@@ -273,7 +315,7 @@ checklist:
 
 **When something jams** (dead node, 401 from the hub, nothing pops up): that is
 operational knowledge and lives in
-[`../CLAUDE.md`](../CLAUDE.md#cockpit--the-shared-channel) — it applies in every
+[`../AGENTS.md`](../AGENTS.md#cockpit--the-shared-channel) — it applies in every
 session, not just during setup.
 
 Architecture, server/node code, specs, ADRs: separate repo
@@ -287,7 +329,7 @@ When setup is done, do not just stop — orient them. A short, friendly closing
 - **What you now have** — the cloned repos with one line each, the active plugins,
   and the cockpit status (node up? did `ping` get through?).
 - **The structure** — everything sits as a sibling in this workspace folder
-  (`./trust/`, `./pd/`, `./cockpit/`, …), each repo with its own `CLAUDE.md` and its
+  (`./trust/`, `./pd/`, `./cockpit/`, …), each repo with its own `AGENTS.md` and its
   own rules. This repo is the workspace meta repo.
 - **Next steps** — start Claude with the `clc` alias, try `cockpit status`;
   PKI/signing is there **when it is needed** (on demand).

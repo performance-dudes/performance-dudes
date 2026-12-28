@@ -291,8 +291,7 @@ checklist:
    account — not from the login provider alone. Right after the first login,
    complete **„Konto verknüpfen"** with GitHub in the cockpit web UI
    (https://cockpit.performance-dudes.com). Skip it and topics stay invisible even
-   though the group itself shows up (sticky-guest gap, tracked in
-   `performance-dudes/cockpit#471`).
+   though the group itself shows up.
 5. **Start Claude with the channel flag** — without the flag the channel stays
    reachable via `poll`, but nothing pops up on its own. The **flag is mandatory**,
    the alias **name is free** — `clc` below is just the convention this workspace
@@ -313,10 +312,8 @@ checklist:
    The two checks verify **different things**: `confirm_channel` only local
    rendering, `ping` the actual hub delivery. Both belong to the setup.
 
-**When something jams** (dead node, 401 from the hub, nothing pops up): that is
-operational knowledge and lives in
-[`../AGENTS.md`](../AGENTS.md#cockpit--the-shared-channel) — it applies in every
-session, not just during setup.
+**When something jams** (dead node, 401 from the hub, nothing pops up): run
+`cockpit doctor`, then see [`cockpit-troubleshooting.md`](cockpit-troubleshooting.md).
 
 Architecture, server/node code, specs, ADRs: separate repo
 `performance-dudes/cockpit`.

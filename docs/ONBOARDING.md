@@ -29,14 +29,16 @@ These steps **in order**, one command per step, idempotent, reporting after each
    → [The PD repos](#the-pd-repos)
 3. **Prerequisites** — run the tool checks, install what is missing (ask first).
    → [Prerequisites check](#prerequisites-check)
-4. **Pre-commit secret gate** — `lefthook install` (+ gitleaks).
+4. **Instruction files setting** — once per person, so that `AGENTS.md` always loads.
+   → [Instruction files setting](#instruction-files-setting)
+5. **Pre-commit secret gate** — `lefthook install` (+ gitleaks).
    → [Pre-commit secret prevention](#pre-commit-secret-prevention)
-5. **Plugins** — register reachable marketplaces at user scope, enable per project.
+6. **Plugins** — register reachable marketplaces at user scope, enable per project.
    → [Plugins setup](#plugins-setup)
-6. **Clone the sub-repos** — each following its own `## Setup default`.
+7. **Clone the sub-repos** — each following its own `## Setup default`.
    → [Clone the sub-repos](#clone-the-sub-repos)
-7. **cockpit — set up AND test** → [cockpit channel](#cockpit-channel)
-8. **Handover** — show what is there, explain the structure, invite questions.
+8. **cockpit — set up AND test** → [cockpit channel](#cockpit-channel)
+9. **Handover** — show what is there, explain the structure, invite questions.
    → [Final handover](#final-handover)
 
 Stop at any step that needs a secret, an installation, or a decision the user owns.
@@ -70,13 +72,15 @@ Every person sees a different set; there is no fixed clone list. Do not guess wh
 private repos exist. (Plugins such as `cockpit@ai-plugins-internal` arrive through
 marketplaces, not as clones.)
 
-**New instruction files are named `AGENTS.md`.** If `AGENTS.md` and `CLAUDE.md` sit in
-the same folder, Claude Code reads only `CLAUDE.md` — so never keep both.
+**New instruction files are named `AGENTS.md`.** Never keep an `AGENTS.md` and a
+`CLAUDE.md` in the same folder: they drift apart, and without the
+[instruction files setting](#instruction-files-setting) Claude Code reads only the
+`CLAUDE.md`.
 
 ## Prerequisites check
 
 ```bash
-claude --version        # needs >= 2.1.281
+claude --version        # needs >= 2.1.285
 command -v git && git --version
 command -v gh && gh --version
 command -v uv && uv --version
@@ -88,8 +92,9 @@ gh auth status
 
 If something is missing:
 
-- Claude Code below **2.1.281**: `claude update` — older versions ignore
-  `AGENTS.md` silently, so the workspace and repo rules never load.
+- Claude Code below **2.1.285**: `claude update` — the
+  [instruction files setting](#instruction-files-setting) below is written for that
+  version or later, and very old versions ignore `AGENTS.md` silently.
 - `git`: `brew install git`
 - `gh`: `brew install gh`, then `gh auth login`
 - `uv`: `brew install uv` (or `curl -LsSf https://astral.sh/uv/install.sh | sh`)
@@ -98,6 +103,37 @@ If something is missing:
 
 For **cockpit**, add: the `cockpit` binary (set up in the cockpit step) and
 **Node.js** — the plugin runs its hooks as `.mjs`.
+
+## Instruction files setting
+
+Claude Code loads instruction files by these rules
+([docs, section AGENTS.md](https://code.claude.com/docs/en/memory.md)):
+
+| Situation (default setting) | What Claude reads |
+|---|---|
+| No `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or above it | the `AGENTS.md` files |
+| At least one of those three exists there | the `CLAUDE.md` files only; `AGENTS.md` is skipped without any error message |
+
+`~/.claude/CLAUDE.md` does not count. Because a private `CLAUDE.local.md` or a parent
+folder's `CLAUDE.md` is enough to drop the repo rules, every person adds this once to
+`~/.claude/settings.json`:
+
+```json
+{
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": { "instructionFiles": "claude-md-and-agents-md" }
+    }
+  }
+}
+```
+
+- Merge it into the existing file, keep all other keys, and ask before editing. If it
+  is already there, skip this step.
+- It only works in user settings (or `--settings` / managed settings). In project or
+  local settings it is ignored.
+- Needs Claude Code **2.1.285** or later.
+- Check with `/memory`: the `AGENTS.md` paths must be listed.
 
 ## Pre-commit secret prevention
 
@@ -136,7 +172,14 @@ Then enable per project, in that project's **own**
 { "enabledPlugins": { "cockpit@ai-plugins-internal": true } }
 ```
 
-`/reload-plugins` activates. Plugins with their own MCP server (e.g. `cockpit`)
+`/reload-plugins` activates. If `claude plugin list` still shows nothing in that project
+(seen on a fresh Windows install), install it explicitly from the project folder:
+
+```bash
+claude plugin install cockpit@ai-plugins-internal --scope project
+```
+
+Plugins with their own MCP server (e.g. `cockpit`)
 bring their `.mcp.json` along — no manual wiring needed.
 
 **External dependency: `context-mode`.** The plugin `context-aware@ai-plugins`
@@ -212,8 +255,21 @@ checklist:
 3. **Install the `cockpit` binary:**
    ```bash
    curl -fsSL https://cockpit.performance-dudes.com/install | sh
-   # Windows: curl -fsSL https://cockpit.performance-dudes.com/install.ps1 | powershell -c -
    ```
+   On **Windows**, in PowerShell:
+   ```powershell
+   irm https://cockpit.performance-dudes.com/install.ps1 | iex
+   ```
+   The Windows installer does **not** put its folder on the `PATH`; it only prints a hint.
+   Without it the plugin does not find `cockpit` and the node never starts (only the hook
+   log says so). Add the folder the installer printed to your user `PATH`: Start menu →
+   "Edit environment variables for your account" → `Path` → New. Then open a new
+   terminal and check with `cockpit version`. Alternatively set `COCKPIT_BIN` to the full
+   path of `cockpit.exe`.
+
+   No GitHub access to the private `cockpit` repo is needed for this, nor for
+   `cockpit update` from v0.21.0 on: both load the binary from the hub.
+
    If it is missing, the hook reports that quietly and starts nothing. The local
    **`cockpit node`** — the daemon, not Node.js — does **not** need to be started by
    hand: a hook checks it at SessionStart, UserPromptSubmit and before cockpit tool

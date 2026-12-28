@@ -11,11 +11,9 @@ GitHub.
 ## Onboarding — gate
 
 The full setup (cloning repos, tools, plugins, cockpit) lives in
-[`docs/ONBOARDING.md`](docs/ONBOARDING.md). That file is **large** and does not
-belong in the context of an already-configured workspace.
-
-**The default is: do not open it.** Read `docs/ONBOARDING.md` only if one of these
-three conditions holds:
+[`docs/ONBOARDING.md`](docs/ONBOARDING.md). **The default is: do not open it** — it is
+large and useless in an already-configured workspace. Read it only if **one** of these
+conditions holds:
 
 1. **The person says so** — "set me up", "richte mich ein", "I'm new here" or
    equivalent. That is the clearest trigger; conditions 2 and 3 apply independently
@@ -27,21 +25,15 @@ three conditions holds:
    if find "$D" -mindepth 2 -maxdepth 2 -name .git 2>/dev/null | grep -q .; then
      echo configured; else echo fresh; fi
    ```
-   Only `fresh` satisfies **this** condition — the three are an OR, not an AND: if
-   someone says "set me up", the onboarding gets read even in a long-configured
-   workspace. The command looks more convoluted than it needs to be — every piece
-   catches a real failure:
+   Only `fresh` satisfies this condition. Use the command as it stands:
 
-   - It finds the workspace root by walking **up to `docs/ONBOARDING.md`**, not via
-     `git rev-parse`: if the session runs inside a sub-repo (`./trust/`,
-     `<repo>/main/`), `--show-toplevel` would return that repo's root and the check
-     would wrongly report `fresh`. A purely CWD-relative test has the same problem.
-   - It counts **cloned sub-repos** (`*/.git`) rather than specific names: there is
-     deliberately no fixed clone list, and an empty `trust/` folder would fool a
-     name-based test.
-   - It uses **no `ls`** — on many machines that is an alias for `eza`/`lsd`, which
-     then prints no trailing slashes, so a `grep '^trust/'` would fail without
-     raising an error.
+   - It walks **up to `docs/ONBOARDING.md`** instead of using `git rev-parse`, because
+     inside a sub-repo `--show-toplevel` returns that repo's root and wrongly reports
+     `fresh`.
+   - It counts **cloned sub-repos** (`*/.git`), not names: there is no fixed clone
+     list, and an empty `trust/` folder would fool a name-based test.
+   - It uses **no `ls`**, which is often an alias for `eza`/`lsd` without trailing
+     slashes.
 3. **A concrete setup topic is asked about** — cloning, `lefthook install`,
    registering a marketplace, `cockpit login`, the `clc` alias. Then read the
    relevant section specifically, not the whole file.
@@ -126,6 +118,7 @@ The **public** repos are the only ones that are the same for everyone:
 | `pd` | signing scripts |
 | `ai-plugins` | public Claude Code plugins — a **marketplace**, registered rather than cloned |
 | `website` | the Performance Dudes website |
+| `bot-cafe` | a small static site for AI agents |
 
 Everything **else** is private and **varies per person** — do not assume a given
 private repo exists or is visible. What someone sees is answered by
@@ -186,33 +179,30 @@ marketplace once at user scope** (`~/.claude/settings.json` →
 
 | Marketplace | Repo | Visibility | Contents |
 |---|---|---|---|
-| `ai-plugins` | performance-dudes/ai-plugins | public | generic infrastructure (signing, workspace) |
+| `ai-plugins` | performance-dudes/ai-plugins | public | generic tools (context-aware, transcribe, ocr, image-toolkit, mechanic, …) |
 | `ai-plugins-enterprise` | performance-dudes/ai-plugins-enterprise | private | sellable product plugins |
-| `ai-plugins-internal` | performance-dudes/ai-plugins-internal | private | PD-internal (cockpit, …) |
+| `ai-plugins-internal` | performance-dudes/ai-plugins-internal | private | PD-internal (cockpit, workspace, craft, brand, …) |
 
 Which plugins are active in a project is stated in that project's **own**
 `<project-root>/.claude/settings.json` (`enabledPlugins`). There is **no inheritance
-from parent directories**: if Claude starts in `be-plus/`, it reads only
-`be-plus/.claude/…` plus the user-scope `~/.claude/settings.json`, not the parent
+from parent directories**: if Claude starts in `<repo>/`, it reads only
+`<repo>/.claude/…` plus the user-scope `~/.claude/settings.json`, not the parent
 workspace's `.claude/settings.json`. `/reload-plugins` activates.
 
 The one-time setup commands (`claude plugin marketplace add …`, context-mode as an
 external dependency) are in
 [`docs/ONBOARDING.md`](docs/ONBOARDING.md#plugins-setup).
 
-> **Deprecated: `pd` and `skills-private`.** Both repos were the **legacy plugin
-> marketplaces** (`pd@pd`, `skills-private@skills-private`) and are **deprecated** —
-> superseded by the `ai-plugins*` marketplaces above. **New work belongs in
-> `ai-plugins-internal` (or `ai-plugins`/`-enterprise`), no longer in
-> `pd`/`skills-private`.**
->
-> `skills-private` is **fully migrated and archived**: its skills now live in
-> `ai-plugins-internal` as `ai-first` (linniks-ai-first, ai-ready), `engineering`
-> (linniks-coding-philosophy, linniks-vibe-engineering), `sales`
-> (enterprise-angebot), `brand` (brand-uix) and `catchup` (in the `workspace`
-> plugin). `pd` is still being migrated plugin by plugin; as long as a capability
-> has not moved yet, individual references still point at `pd` for the time being —
-> that is legacy, not the target state.
+**Never add skills or plugins to `pd` or `skills-private`.** Both are deprecated as
+marketplaces (`pd@pd`, `skills-private@skills-private`); new work belongs in the
+`ai-plugins*` marketplaces above.
+
+- `pd` keeps only the signing scripts and the skills `setup-signing` and
+  `sign-document`.
+- `skills-private` is archived. Where an old reference still points there, use the
+  plugin in `ai-plugins-internal`: `ai-first` (linniks-ai-first, ai-ready),
+  `engineering` (linniks-coding-philosophy, linniks-vibe-engineering), `sales`
+  (enterprise-angebot), `brand` (brand-uix), `workspace` (catchup).
 
 ### cockpit — the shared channel
 
@@ -238,27 +228,9 @@ per group.
   conflict with a principle they stated. The method is the
   cockpit plugin's `human-relay` skill, when available.
 
-When something jams (operational knowledge, applies in every session — not
-onboarding):
-
-- **`cockpit doctor` first** — end-to-end health check across node/auth/hub/bridge
-  with prioritised actions (`--json` for machine consumption). It is the fastest
-  route to the cause; the individual checks below are only needed when `doctor` does
-  not help.
-- *MCP tools missing / no channel:* is the node running?
-  `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/mcp` (any response =
-  node alive). Otherwise the next prompt suffices — a hook brings it back up itself,
-  no session restart needed. Logs: `~/.config/cockpit/node.log`.
-- *401 from the hub:* not (or no longer) logged in → `cockpit login --remote …`.
-- *401/403 from the hub although the token is valid:* a long-running node can end up
-  in a state where the hub rejects it while the same token passes by hand.
-  `cockpit node restart` fixes it, no re-login needed.
-- *Nothing pops up:* flag set (`clc` instead of `claude`)? The node only learns about
-  a session from its first cockpit tool call (e.g. `status`).
-- *Group visible but no topics:* GitHub identity not linked yet — do „Konto
-  verknüpfen" in the cockpit web UI (see
-  [`docs/ONBOARDING.md#cockpit-channel`](docs/ONBOARDING.md#cockpit-channel),
-  `performance-dudes/cockpit#471`).
+**When something jams, run `cockpit doctor` first.** If that does not help,
+[`docs/cockpit-troubleshooting.md`](docs/cockpit-troubleshooting.md) lists symptoms and
+fixes: missing MCP tools, 401/403 from the hub, no push, group without topics.
 
 When in doubt the plugin's `cockpit` skill is authoritative — the CLI evolves faster
 than this file.

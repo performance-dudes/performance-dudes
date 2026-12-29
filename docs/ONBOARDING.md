@@ -72,10 +72,10 @@ Every person sees a different set; there is no fixed clone list. Do not guess wh
 private repos exist. (Plugins such as `cockpit@ai-plugins-internal` arrive through
 marketplaces, not as clones.)
 
-**New instruction files are named `AGENTS.md`.** Never keep an `AGENTS.md` and a
-`CLAUDE.md` in the same folder: they drift apart, and without the
-[instruction files setting](#instruction-files-setting) Claude Code reads only the
-`CLAUDE.md`.
+**New instruction files are named `AGENTS.md`.** Never keep two versions in one
+folder: they drift apart. The one allowed companion is a `CLAUDE.md` that contains
+nothing but the line `@AGENTS.md`, so that Claude Code loads the rules even without
+the [instruction files setting](#instruction-files-setting).
 
 ## Prerequisites check
 

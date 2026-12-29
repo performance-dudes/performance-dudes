@@ -105,9 +105,11 @@ All repos sit as siblings **inside** this workspace directory (`./trust/`, `./pd
 …) and are gitignored here. Each is a standalone git repo with its own instruction file:
 `AGENTS.md`, or `CLAUDE.md` where a repo keeps that name. Wherever this file says
 `AGENTS.md` about a sub-repo, a `CLAUDE.md` there counts the same.
-**Never both in one folder:** two files side by side drift apart, and without the
-setting from [How instruction files load](#how-instruction-files-load) Claude Code
-reads only the `CLAUDE.md`. New instruction files are named `AGENTS.md`.
+**Never two versions in one folder:** two files side by side drift apart. New
+instruction files are named `AGENTS.md`. The one allowed companion is a `CLAUDE.md`
+that contains nothing but the line `@AGENTS.md`: it makes Claude Code load the rules
+on every machine, even without the setting from
+[How instruction files load](#how-instruction-files-load).
 
 The **public** repos are the only ones that are the same for everyone:
 

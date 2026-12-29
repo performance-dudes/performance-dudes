@@ -107,9 +107,11 @@ All repos sit as siblings **inside** this workspace directory (`./trust/`, `./pd
 `AGENTS.md` about a sub-repo, a `CLAUDE.md` there counts the same.
 **Never two versions in one folder:** two files side by side drift apart. New
 instruction files are named `AGENTS.md`. The one allowed companion is a `CLAUDE.md`
-that contains nothing but the line `@AGENTS.md`: it makes Claude Code load the rules
-on every machine, even without the setting from
-[How instruction files load](#how-instruction-files-load).
+that contains nothing but the line `@AGENTS.md`: it loads that folder's `AGENTS.md`
+even without the setting from
+[How instruction files load](#how-instruction-files-load). The setting is still
+needed: without it, such a `CLAUDE.md` makes Claude Code skip every other
+`AGENTS.md`, including this one.
 
 The **public** repos are the only ones that are the same for everyone:
 

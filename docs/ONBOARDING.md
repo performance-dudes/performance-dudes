@@ -74,8 +74,9 @@ marketplaces, not as clones.)
 
 **New instruction files are named `AGENTS.md`.** Never keep two versions in one
 folder: they drift apart. The one allowed companion is a `CLAUDE.md` that contains
-nothing but the line `@AGENTS.md`, so that Claude Code loads the rules even without
-the [instruction files setting](#instruction-files-setting).
+nothing but the line `@AGENTS.md`: it loads that folder's `AGENTS.md` even without
+the [instruction files setting](#instruction-files-setting). You still need the
+setting, otherwise every other `AGENTS.md` is skipped.
 
 ## Prerequisites check
 
@@ -112,7 +113,7 @@ Claude Code loads instruction files by these rules
 | Situation (default setting) | What Claude reads |
 |---|---|
 | No `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or above it | the `AGENTS.md` files |
-| At least one of those three exists there | the `CLAUDE.md` files only; `AGENTS.md` is skipped without any error message |
+| At least one of those three exists there | the `CLAUDE.md` files only; `AGENTS.md` is skipped without any error message, unless a `CLAUDE.md` imports it |
 
 `~/.claude/CLAUDE.md` does not count. Because a private `CLAUDE.local.md` or a parent
 folder's `CLAUDE.md` is enough to drop the repo rules, every person adds this once to
